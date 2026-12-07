@@ -9,6 +9,7 @@ import com.kingwiredemo.repository.ProductSearchRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -41,10 +42,15 @@ public class ProductIndexingService {
      *
      * @return number of documents indexed
      */
+    @Transactional(readOnly = true)
     public int reindex() {
         log.info("[ES] Starting full product reindex...");
 
-        List<Product> products = productRepository.findAllWithDetails();
+        // Query 1: load all products with their inventory collections (same session).
+        List<Product> products = productRepository.findAllWithInventories();
+
+        // Query 2: populate pricings on the same Product instances in the session.
+        productRepository.findAllWithPricings();
 
         List<ProductDocument> documents = products.stream()
                 .map(this::toDocument)
